@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Head Soccer Prototype</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<script src="https://cdn.jsdelivr.net/npm/phaser@3/dist/phaser.js"></script>
+
+<style>
+body {
+  margin: 0;
+  background: #000;
+  overflow: hidden;
+}
+
+#game {
+  width: 360px;
+  height: 640px;
+  margin: auto;
+}
+
+#controls {
+  position: fixed;
+  bottom: 10px;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 15px;
+  pointer-events: auto;
+}
+
+.btn {
+  width: 60px;
+  height: 60px;
+  background: rgba(255,255,255,0.25);
+  border-radius: 50%;
+  color: white;
+  font-size: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+</style>
+</head>
+
+<body>
+
+<div id="game"></div>
+
+<div id="controls">
+  <div>
+    <div class="btn" id="left">◀</div>
+    <div class="btn" id="right">▶</div>
+  </div>
+  <div>
+    <div class="btn" id="jump">⬆</div>
+    <div class="btn" id="kick">⚽</div>
+  </div>
+</div>
+
+<script>
+const config = {
+  type: Phaser.AUTO,
+  parent: 'game',
+  width: 360,
+  height: 640,
+  backgroundColor: '#1b3b5f',
+  physics: {
+    default: 'arcade',
+    arcade: { gravity: { y: 900 } }
+  },
+  scene: { create, update }
+};
+
+const game = new Phaser.Game(config);
+
+let player, ball, ground, goal, scoreText;
+let score = 0;
+
+function create() {
+  ground = this.physics.add.staticImage(180, 620).setDisplaySize(360, 40);
+
+  player = this.physics.add.rectangle(90, 540, 50, 80, 0x00ffcc);
+  player.body.setCollideWorldBounds(true);
+
+  ball = this.physics.add.circle(180, 300, 14, 0xffffff);
+  ball.setBounce(0.85);
+  ball.setCollideWorldBounds(true);
+
+  goal = this.add.rectangle(350, 520, 20, 160, 0xff0000, 0.3);
+
+  this.physics.add.collider(player, ground);
+  this.physics.add.collider(ball, ground);
+  this.physics.add.collider(ball, player);
+
+  scoreText = this.add.text(10, 10, 'GOALS: 0', {
+    fontSize: '20px',
+    color: '#fff'
+  });
+
+  setupControls(this);
+}
+
+function update() {
+  if (ball.x > 340 && ball.y > 440) {
+    score++;
+    scoreText.setText('GOALS: ' + score);
+    ball.setPosition(180, 300);
+    showGoal(this);
+  }
+}
+
+function showGoal(scene) {
+  const txt = scene.add.text(80, 300, 'GOOOAL!', {
+    fontSize: '40px',
+    color: '#ff0'
+  });
+  scene.time.delayedCall(1200, () => txt.destroy());
+}
+
+function setupControls(scene) {
+  const left = document.getElementById('left');
+  const right = document.getElementById('right');
+  const jump = document.getElementById('jump');
+  const kick = document.getElementById('kick');
+
+  left.ontouchstart = () => player.body.setVelocityX(-200);
+  right.ontouchstart = () => player.body.setVelocityX(200);
+  left.ontouchend = right.ontouchend = () => player.body.setVelocityX(0);
+
+  jump.ontouchstart = () => {
+    if (player.body.blocked.down) {
+      player.body.setVelocityY(-450);
+    }
+  };
+
+  kick.ontouchstart = () => {
+    scene.physics.velocityFromAngle(-45, 450, ball.body.velocity);
+  };
+}
+</script>
+
+</body>
+</html>
